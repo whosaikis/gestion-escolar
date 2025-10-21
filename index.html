@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Diagrama Estructura Modular — Sistema de Gestión Escolar (Interactivo)</title>
+  <style>
+    :root{--bg:#f6f8fa;--card:#ffffff;--muted:#6b7280;--accent:#0b71eb;--border:#e6e9ee}
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial}
+    body{background:linear-gradient(180deg,#f8fbff 0%,var(--bg) 100%);color:#111827}
+    header{padding:18px 24px;border-bottom:1px solid var(--border);background:var(--card);display:flex;align-items:center;gap:18px}
+    header h1{font-size:18px;margin:0}
+    .wrap{display:flex;height:calc(100vh - 66px)}
+    .left{width:420px;border-right:1px solid var(--border);background:var(--card);padding:18px;overflow:auto}
+    .right{flex:1;padding:24px;overflow:auto}
+    .search{display:flex;gap:8px;margin-bottom:12px}
+    .search input{flex:1;padding:10px;border:1px solid var(--border);border-radius:8px}
+    .tree{padding:8px;border-radius:8px}
+    .module{border:1px solid var(--border);background:#fff;padding:10px;margin-bottom:10px;border-radius:8px}
+    .module h3{margin:0;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+    .sublist{margin-top:8px;padding-left:12px}
+    .sub{padding:6px;border-radius:6px;cursor:pointer;border:1px dashed transparent}
+    .sub:hover{background:#fbfdff;border-color:var(--border)}
+    .small{font-size:13px;color:var(--muted)}
+    .actor{display:inline-block;padding:6px 10px;border-radius:999px;background:#f1f5f9;margin-right:8px;font-size:13px}
+    .panel{background:var(--card);border:1px solid var(--border);padding:18px;border-radius:10px;box-shadow:0 2px 6px rgba(11,19,40,0.03)}
+    .panel h2{margin-top:0}
+    .actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+    .action-card{background:#fff;border-radius:8px;padding:12px;border:1px solid var(--border)}
+    footer{margin-top:14px;color:var(--muted);font-size:13px}
+    .toolbar{display:flex;gap:8px}
+    button{background:var(--accent);color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer}
+    button.ghost{background:transparent;color:var(--accent);border:1px solid var(--border)}
+    pre{background:#0f1724;color:#e6eef8;padding:12px;border-radius:8px;overflow:auto}
+    @media(max-width:880px){.left{width:100%;height:320px;border-right:none;border-bottom:1px solid var(--border)}.wrap{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Diagrama de Componentes (Interactivo) — Sistema de Gestión Escolar</h1>
+    <div style="margin-left:auto" class="toolbar">
+      <button id="exportJson">Exportar JSON</button>
+      <button id="downloadHtml" class="ghost">Descargar HTML</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <aside class="left">
+      <div class="search">
+        <input id="q" placeholder="Buscar módulo, submódulo o acción... (ej. "matrícula")" />
+      </div>
+      <div class="tree" id="tree"></div>
+      <footer>
+        <div class="small">Actores: <span class="actor">Administrador</span><span class="actor">Docente</span><span class="actor">Alumno</span><span class="actor">Padre</span><span class="actor">Sistema</span></div>
+      </footer>
+    </aside>
+
+    <main class="right">
+      <div class="panel" id="panelEmpty">
+        <h2>Selecciona un submódulo a la izquierda</h2>
+        <p class="small">Al hacer clic en un submódulo verás: acciones permitidas, quién puede ejecutarlas, entradas/salidas esperadas, y notas de implementación (API / persistencia recomendada).</p>
+      </div>
+
+      <div class="panel" id="panel" style="display:none">
+        <h2 id="title">TÍTULO</h2>
+        <div id="meta" class="small"></div>
+        <h3 style="margin-top:12px">Acciones / Responsabilidades</h3>
+        <div class="actions" id="actions"></div>
+
+        <h3 style="margin-top:14px">Entradas / Salidas</h3>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">
+          <div style="flex:1;min-width:220px">
+            <strong>Entradas</strong>
+            <ul id="inputs"></ul>
+          </div>
+          <div style="flex:1;min-width:220px">
+            <strong>Salidas</strong>
+            <ul id="outputs"></ul>
+          </div>
+        </div>
+
+        <h3 style="margin-top:14px">Notas técnicas / Implementación</h3>
+        <div id="notes" class="small"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // Datos del sistema (módulos, submódulos y acciones)
+    const data = {
+      name: "Sistema de Gestión Escolar",
+      modules: [
+        {
+          id: "auth",
+          title: "Autenticación y Usuarios",
+          description: "Control de acceso, registro de usuarios y gestión de roles.",
+          sub: [
+            {id:"reg", title:"Registro de usuarios", actors:["Administrador"], actions:["Dar de alta alumno/docente/padre","Asignar rol","Crear credenciales"], inputs:["Datos personales","Documento de identidad"], outputs:["Cuenta creada","Email de bienvenida"], notes:"API: POST /users; persistencia: tabla Users con columna role. Validar duplicados y encriptar contraseña (bcrypt)."},
+            {id:"login", title:"Inicio de sesión", actors:["Todos"], actions:["Autenticar credenciales","Generar token/sesión"], inputs:["usuario","contraseña"], outputs:["JWT / sesión activa"], notes:"Soportar tokens JWT + refresh tokens. Limitar intentos fallidos."},
+            {id:"recover", title:"Recuperación de contraseña", actors:["Todos"], actions:["Enviar código o enlace","Validar código y permitir cambio"], inputs:["email o teléfono"], outputs:["Contraseña restablecida"], notes:"Enviar correo con token temporal; expiración 1 hora."}
+          ]
+        },
+        {
+          id: "admin",
+          title: "Administración General",
+          description: "Configuración de la institución y auditoría.",
+          sub: [
+            {id:"config", title:"Configuración institucional", actors:["Administrador"], actions:["Editar datos de la institución","Configurar periodos académicos"], inputs:["Nombre, logo, periodos"], outputs:["Configuración guardada"], notes:"Guardar en tabla Settings; interfaz de admin."},
+            {id:"audit", title:"Auditoría / Logs", actors:["Administrador"], actions:["Ver acciones del sistema","Exportar logs"], inputs:["Filtros de fecha/usuario"], outputs:["Listado de eventos"], notes:"Registrar acciones críticas (CRUD) con quién y cuándo."}
+          ]
+        },
+        {
+          id: "students",
+          title: "Gestión de Alumnos",
+          description: "Registro, matrícula e historial académico.",
+          sub: [
+            {id:"regStudent", title:"Registro / Expediente", actors:["Administrador"], actions:["Crear expediente","Adjuntar documentos"], inputs:["Nombre, DOB, contacto, documentos"], outputs:["Expediente creado"], notes:"Tabla Students + documentos almacenados en object storage."},
+            {id:"enroll", title:"Matrícula e inscripción", actors:["Administrador","Alumno"], actions:["Inscribir en grado/curso","Actualizar estado (activo/baja)"], inputs:["ID alumno, curso/grado"], outputs:["Matrícula registrada"], notes:"Crear relación Enrollment(student_id, course_id, period)."},
+            {id:"history", title:"Historial académico", actors:["Administrador","Alumno","Padre"], actions:["Consultar historial","Generar certificado"], inputs:["ID alumno"], outputs:["Historial PDF o pantalla"], notes:"Consultar notas y asistencias agregadas por otros módulos."}
+          ]
+        },
+        {
+          id: "teachers",
+          title: "Gestión de Docentes",
+          description: "Perfiles de docentes y asignación de carga.",
+          sub: [
+            {id:"regTeacher", title:"Registro docente", actors:["Administrador"], actions:["Alta de docente","Cargar CV y materias"], inputs:["Datos personales, especialidades"], outputs:["Perfil docente"], notes:"Tabla Teachers, relación con Courses."},
+            {id:"assign", title:"Asignación de materias", actors:["Administrador"], actions:["Asignar docente a curso/grupo"], inputs:["course_id, teacher_id"], outputs:["Asignación registrada"], notes:"Validar conflictos de horario antes de asignar."}
+          ]
+        },
+        {
+          id: "courses",
+          title: "Materias y Cursos",
+          description: "Catálogo de materias, programación y relación con docentes.",
+          sub: [
+            {id:"catalog", title:"Registro de materias", actors:["Administrador"], actions:["Crear materia","Editar sílabo"], inputs:["Nombre, código, créditos"], outputs:["Materia creada"], notes:"Tabla Courses con sílabos enlazados."},
+            {id:"schedule", title:"Programación de cursos", actors:["Administrador"], actions:["Programar grupos","Asignar horarios y aulas"], inputs:["periodo, aula, docente"], outputs:["Horario generado"], notes:"Sugerir validador de solapamientos y reportes de capacidad."}
+          ]
+        },
+        {
+          id: "grades",
+          title: "Calificaciones",
+          description: "Registro de notas, cálculo de promedios y emisión de boletas.",
+          sub: [
+            {id:"enterGrades", title:"Registro de notas por evaluación", actors:["Docente"], actions:["Ingresar nota","Editar nota (si aplica)"], inputs:["alumno_id, actividad, nota"], outputs:["Nota registrada"], notes:"Control de versiones: mantener auditoría de cambios."},
+            {id:"calc", title:"Cálculo de promedios", actors:["Sistema"], actions:["Calcular promedio por materia","Calcular nota final"], inputs:["Notas de evaluaciones, ponderaciones"], outputs:["Promedio, estado (aprobado/reprobado)"], notes:"Implementar proceso batch al cierre de periodo o cálculo en tiempo real."},
+            {id:"reportCard", title:"Emisión de boletas", actors:["Sistema","Administrador"], actions:["Generar PDF de boleta","Publicar en portal del alumno"], inputs:["ID alumno, periodo"], outputs:["Boleta PDF"], notes:"Usar librería de generación de PDF; controlar accesos."}
+          ]
+        },
+        {
+          id: "attendance",
+          title: "Asistencia",
+          description: "Registro diario y reportes de faltas.",
+          sub: [
+            {id:"mark", title:"Registro de asistencia", actors:["Docente"], actions:["Marcar presente/ausente/retardo"], inputs:["alumno_id,fecha,estado"], outputs:["Registro guardado"], notes:"Interfaz rápida para marcar por lista; soporte importación CSV."},
+            {id:"alerts", title:"Reportes y alertas", actors:["Administrador","Padre"], actions:["Generar reporte de faltas","Enviar alerta por ausencias recurrentes"], inputs:["periodo, alumno_id"], outputs:["Reporte/Notificación"], notes:"Definir reglas de umbral para alertas."}
+          ]
+        },
+        {
+          id: "finance",
+          title: "Pagos y Finanzas",
+          description: "Facturación, registro y consulta de pagos.",
+          sub: [
+            {id:"billing", title:"Generación de facturas", actors:["Administrador"], actions:["Crear cuotas","Emitir factura"], inputs:["concepto, monto, periodo"], outputs:["Factura PDF"], notes:"Integración con pasarela de pagos opcional; mantener ledger."},
+            {id:"payments", title:"Registro de pagos", actors:["Padre","Administrador"], actions:["Registrar pago manual/online","Reconciliar"], inputs:["ID alumno, monto, método"], outputs:["Recibo, estado de cuenta actualizado"], notes:"Registrar referencias y comprobantes."}
+          ]
+        },
+        {
+          id: "library",
+          title: "Biblioteca",
+          description: "Catálogo, préstamos y multas.",
+          sub: [
+            {id:"catalogBooks", title:"Registro de libros", actors:["Administrador"], actions:["Ingresar ejemplar","Editar ficha"], inputs:["ISBN, título, autor"], outputs:["Registro de libro"], notes:"Soportar múltiples ejemplares por título."},
+            {id:"loans", title:"Préstamos y devoluciones", actors:["Alumno","Docente"], actions:["Registrar préstamo","Registrar devolución","Calcular multa"], inputs:["book_id, alumno_id, fecha"], outputs:["Estado del ejemplar actualizado"], notes:"Reglas de días de préstamo y multas automáticas."}
+          ]
+        },
+        {
+          id: "notify",
+          title: "Comunicación y Notificaciones",
+          description: "Envía correos, SMS y notificaciones internas.",
+          sub: [
+            {id:"email", title:"Envío de correos", actors:["Administrador","Sistema"], actions:["Enviar correo masivo/individual","Programar recordatorios"], inputs:["lista destinatarios, plantilla"], outputs:["Correo enviado"], notes:"Utilizar proveedor SMTP/Sendgrid y plantillas."},
+            {id:"announcements", title:"Panel de anuncios", actors:["Administrador"], actions:["Publicar anuncio","Editar/ocultar"], inputs:["título, cuerpo, fecha"], outputs:["Anuncio visible en portal"], notes:"Control de vigencia del anuncio."}
+          ]
+        },
+        {
+          id: "reports",
+          title: "Reportes y Estadísticas",
+          description: "Generación y exportación de informes académicos y administrativos.",
+          sub: [
+            {id:"acadReports", title:"Reportes académicos", actors:["Administrador"], actions:["Generar informe de rendimiento","Filtrar por curso/grupo"], inputs:["periodo, curso_id"], outputs:["PDF/Excel"], notes:"Soportar consultas parametrizadas y caching si es costoso."},
+            {id:"finReports", title:"Reportes financieros", actors:["Administrador"], actions:["Generar ingresos vs gastos","Recaudación por periodo"], inputs:["rango de fechas"], outputs:["Reporte financiero"], notes:"Control de permisos (datos sensibles)."}
+          ]
+        },
+        {
+          id: "security",
+          title: "Seguridad y Backups",
+          description: "Protección de datos, encriptación y copias de seguridad.",
+          sub: [
+            {id:"encrypt", title:"Encriptación de datos", actors:["Sistema"], actions:["Encriptar datos sensibles","Rotación de claves"], inputs:["datos sensibles"], outputs:["datos cifrados"], notes:"Usar AES-256 para datos en reposo y TLS 1.2+ para transporte."},
+            {id:"backup", title:"Backups", actors:["Sistema"], actions:["Programar backup automatizado","Restaurar copia"], inputs:["configuracion backup"], outputs:["Copia disponible"], notes:"Política: daily incrementals + weekly fulls."}
+          ]
+        }
+      ]
+    };
+
+    // Render tree left
+    const tree = document.getElementById('tree');
+    function renderTree(list){
+      tree.innerHTML = '';
+      list.forEach(m=>{
+        const mod = document.createElement('div'); mod.className='module';
+        const h = document.createElement('h3');
+        h.innerHTML = `<span>${m.title}</span><small class='small'>${m.description}</small>`;
+        mod.appendChild(h);
+        const sublist = document.createElement('div'); sublist.className='sublist';
+        m.sub.forEach(s=>{
+          const el = document.createElement('div'); el.className='sub'; el.tabIndex=0;
+          el.dataset.mid = m.id; el.dataset.subid = s.id;
+          el.innerHTML = `<strong>${s.title}</strong><div class='small'>${s.actions.slice(0,2).join(' · ')}${s.actions.length>2?' · ...':''}</div>`;
+          el.onclick = ()=> showSub(m,s);
+          el.onkeydown = (e)=>{ if(e.key==='Enter') showSub(m,s) }
+          sublist.appendChild(el);
+        });
+        mod.appendChild(sublist);
+        tree.appendChild(mod);
+      });
+    }
+    renderTree(data.modules);
+
+    // Show details on right panel
+    const panel = document.getElementById('panel');
+    const panelEmpty = document.getElementById('panelEmpty');
+    function showSub(m,s){
+      panel.style.display='block'; panelEmpty.style.display='none';
+      document.getElementById('title').textContent = `${m.title} — ${s.title}`;
+      document.getElementById('meta').innerHTML = `<strong class='small'>Módulo:</strong> ${m.title} &nbsp; • &nbsp; <strong class='small'>Submódulo:</strong> ${s.title}`;
+      const actionsDiv = document.getElementById('actions'); actionsDiv.innerHTML='';
+      s.actions.forEach(a=>{
+        const ac = document.createElement('div'); ac.className='action-card'; ac.innerHTML = `<strong>${a}</strong><div class='small' style='margin-top:6px'>Actor(es): ${s.actors.join(', ')}</div>`;
+        actionsDiv.appendChild(ac);
+      });
+      const inputs = document.getElementById('inputs'); inputs.innerHTML=''; s.inputs.forEach(i=>{ const li = document.createElement('li'); li.textContent=i; inputs.appendChild(li)});
+      const outputs = document.getElementById('outputs'); outputs.innerHTML=''; s.outputs.forEach(o=>{ const li = document.createElement('li'); li.textContent=o; outputs.appendChild(li)});
+      document.getElementById('notes').textContent = s.notes || '';
+      // Smooth scroll to panel
+      panel.scrollIntoView({behavior:'smooth'});
+    }
+
+    // Search
+    document.getElementById('q').addEventListener('input', e=>{
+      const q = e.target.value.trim().toLowerCase();
+      if(!q){ renderTree(data.modules); return }
+      const filtered = data.modules.map(m=>{
+        const sub = m.sub.filter(s=> (s.title+ ' ' + s.actions.join(' ') + ' ' + (s.description||'') + ' ' + s.notes).toLowerCase().includes(q));
+        return {...m, sub}
+      }).filter(m=>m.sub.length>0);
+      renderTree(filtered);
+    });
+
+    // Export JSON
+    //document.getElementById('exportJson').onclick = ()=>{
+    //  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+    //  const url = URL.createObjectURL(blob);
+    //  const a = document.createElement('a'); a.href=url; a.download='esquema-modular-gestion-escolar.json'; a.click(); URL.revokeObjectURL(url);
+    //}
+
+    // Download HTML (self-contained)
+    //document.getElementById('downloadHtml').onclick = ()=>{
+    //  const html = `<!doctype html>\n${document.documentElement.outerHTML}`;
+    //  const blob = new Blob([html], {type:'text/html'});
+    //  const url = URL.createObjectURL(blob);
+    //  const a = document.createElement('a'); a.href=url; a.download='diagrama-modular-gestion-escolar-interactivo.html'; a.click(); URL.revokeObjectURL(url);
+    //}
+
+    // Accessibility: select first sub automatically
+    setTimeout(()=>{ const first = document.querySelector('.sub'); if(first) first.click(); }, 300);
+  </script>
+</body>
+</html>
